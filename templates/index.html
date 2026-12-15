@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}Predict Crop Yield | AgriYield Analytics{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <span class="hero-tag">Predictive Analytics &amp; Modelling</span>
+  <h1>Crop Yield Prediction Using Climate and Soil Parameters</h1>
+  <p>
+    Select a crop, growing season, and state along with cultivated area, annual rainfall,
+    fertilizer, and pesticide inputs to estimate expected crop yield using our trained
+    machine learning pipeline.
+  </p>
+</section>
+
+<section class="stat-grid" aria-label="Project quick stats">
+  <div class="stat-card">
+    <div class="stat-label">Best Model</div>
+    <div class="stat-value">{{ metrics.best_model }}</div>
+    <div class="stat-note">Selected by highest test R&sup2;</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Test R&sup2; Score</div>
+    <div class="stat-value">{{ "%.4f"|format(best_metrics.r2) }}</div>
+    <div class="stat-note">80/20 split (random_state=42)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Dataset Coverage</div>
+    <div class="stat-value">{{ "{:,}".format(dataset_stats.total_rows) }}</div>
+    <div class="stat-note">{{ dataset_stats.num_crops }} crops &bull; {{ dataset_stats.num_states }} states</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Year Span</div>
+    <div class="stat-value">{{ dataset_stats.year_min }}&ndash;{{ dataset_stats.year_max }}</div>
+    <div class="stat-note">{{ dataset_stats.num_seasons }} agricultural seasons</div>
+  </div>
+</section>
+
+<section class="content-grid">
+  <!-- Prediction Form Card -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Enter Crop &amp; Environmental Inputs</h2>
+        <p class="card-subtitle">All dropdown options and parameter bounds come directly from <code>crop_yield.csv</code>.</p>
+      </div>
+      <button type="button" class="btn btn-wheat" onclick="fillSampleData()">Load Sample Row</button>
+    </div>
+
+    {% if errors %}
+      <div class="alert-error" role="alert">
+        <strong>Please fix the following input issues:</strong>
+        <ul>
+          {% for err in errors %}
+            <li>{{ err }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('index') }}" id="predictForm" data-sample="{{ sample_input | tojson | forceescape }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="Crop">Crop</label>
+          <select id="Crop" name="Crop" required>
+            <option value="">-- Select Crop --</option>
+            {% for crop in crops %}
+              <option value="{{ crop }}" {% if form_data.get('Crop') == crop %}selected{% endif %}>{{ crop }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="Season">Season</label>
+          <select id="Season" name="Season" required>
+            <option value="">-- Select Season --</option>
+            {% for season in seasons %}
+              <option value="{{ season }}" {% if form_data.get('Season') == season %}selected{% endif %}>{{ season }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="State">State</label>
+          <select id="State" name="State" required>
+            <option value="">-- Select State --</option>
+            {% for state in states %}
+              <option value="{{ state }}" {% if form_data.get('State') == state %}selected{% endif %}>{{ state }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="Crop_Year">Crop Year</label>
+          <input
+            type="number"
+            id="Crop_Year"
+            name="Crop_Year"
+            min="1990"
+            max="2035"
+            step="1"
+            required
+            placeholder="e.g. {{ sample_input.Crop_Year }}"
+            value="{{ form_data.get('Crop_Year', '') }}"
+          />
+          <span class="field-hint">Dataset range: {{ dataset_stats.year_min }}&ndash;{{ dataset_stats.year_max }}</span>
+        </div>
+
+        <div class="form-group">
+          <label for="Area">Cultivated Area (hectares)</label>
+          <input
+            type="number"
+            id="Area"
+            name="Area"
+            min="0.1"
+            step="any"
+            required
+            placeholder="e.g. {{ sample_input.Area }}"
+            value="{{ form_data.get('Area', '') }}"
+          />
+          <span class="field-hint">Range: {{ dataset_stats.area_min }} &ndash; {{ "{:,.0f}".format(dataset_stats.area_max) }}</span>
+        </div>
+
+        <div class="form-group">
+          <label for="Annual_Rainfall">Annual Rainfall (mm)</label>
+          <input
+            type="number"
+            id="Annual_Rainfall"
+            name="Annual_Rainfall"
+            min="0"
+            step="any"
+            required
+            placeholder="e.g. {{ sample_input.Annual_Rainfall }}"
+            value="{{ form_data.get('Annual_Rainfall', '') }}"
+          />
+          <span class="field-hint">Range: {{ dataset_stats.rain_min }} &ndash; {{ dataset_stats.rain_max }} mm</span>
+        </div>
+
+        <div class="form-group">
+          <label for="Fertilizer">Fertilizer Usage (kg)</label>
+          <input
+            type="number"
+            id="Fertilizer"
+            name="Fertilizer"
+            min="0"
+            step="any"
+            required
+            placeholder="e.g. {{ sample_input.Fertilizer }}"
+            value="{{ form_data.get('Fertilizer', '') }}"
+          />
+          <span class="field-hint">Range: {{ dataset_stats.fert_min }} &ndash; {{ "{:,.0f}".format(dataset_stats.fert_max) }}</span>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="Pesticide">Pesticide Usage (kg)</label>
+          <input
+            type="number"
+            id="Pesticide"
+            name="Pesticide"
+            min="0"
+            step="any"
+            required
+            placeholder="e.g. {{ sample_input.Pesticide }}"
+            value="{{ form_data.get('Pesticide', '') }}"
+          />
+          <span class="field-hint">Range: {{ dataset_stats.pest_min }} &ndash; {{ "{:,.0f}".format(dataset_stats.pest_max) }}</span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Predict Crop Yield</button>
+        <a href="{{ url_for('index') }}" class="btn btn-ghost">Clear Form</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Prediction Output & Context Card -->
+  <div>
+    {% if prediction is not none %}
+      <div class="result-card" aria-live="polite">
+        <div class="result-label">Predicted Crop Yield ({{ metrics.best_model }})</div>
+        <div class="result-value">{{ "%.4f"|format(prediction) }}</div>
+        <div class="result-unit">
+          Production per unit area (tonnes / hectare for field crops; nuts / hectare for Coconut)
+        </div>
+
+        <div class="result-meta">
+          <div class="meta-pill">
+            <span>Selected Crop &amp; Season</span>
+            <strong>{{ form_data.get('Crop') }} ({{ form_data.get('Season') }})</strong>
+          </div>
+          <div class="meta-pill">
+            <span>Selected State</span>
+            <strong>{{ form_data.get('State') }}</strong>
+          </div>
+          {% if context_stats.crop_avg is not none %}
+            <div class="meta-pill">
+              <span>Dataset Avg for {{ form_data.get('Crop') }}</span>
+              <strong>{{ "%.4f"|format(context_stats.crop_avg) }}</strong>
+            </div>
+          {% endif %}
+          {% if context_stats.crop_state_avg is not none %}
+            <div class="meta-pill">
+              <span>Avg in {{ form_data.get('State') }} ({{ context_stats.crop_state_count }} rows)</span>
+              <strong>{{ "%.4f"|format(context_stats.crop_state_avg) }}</strong>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">How Predictions Work</h2>
+          <p class="card-subtitle">Leakage-free pipeline summary</p>
+        </div>
+      </div>
+      <ul class="guide-list">
+        <li>
+          <strong>No Data Leakage:</strong> <code>Production</code> is excluded from inputs because <code>Yield</code> is directly derived from <code>Production / Area</code>.
+        </li>
+        <li>
+          <strong>Clean Preprocessing:</strong> Categorical fields (<code>Crop</code>, <code>Season</code>, <code>State</code>) are stripped of extra spaces and encoded with <code>OneHotEncoder(handle_unknown="ignore")</code>.
+        </li>
+        <li>
+          <strong>Unified Pipeline:</strong> Numerical scaling and one-hot encoding are bundled with the <strong>{{ metrics.best_model }}</strong> model inside <code>model.pkl</code>.
+        </li>
+        <li>
+          <strong>Explore Visuals:</strong> Visit <a href="{{ url_for('insights') }}" style="color: var(--green-mid); font-weight: 700; text-decoration: underline;">Insights &amp; Models</a> to view crop, state, season, and rainfall charts.
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const sampleRow = JSON.parse(
+    document.getElementById("predictForm").dataset.sample
+  );
+  function fillSampleData() {
+    document.getElementById("Crop").value = sampleRow.Crop;
+    document.getElementById("Season").value = sampleRow.Season;
+    document.getElementById("State").value = sampleRow.State;
+    document.getElementById("Crop_Year").value = sampleRow.Crop_Year;
+    document.getElementById("Area").value = sampleRow.Area;
+    document.getElementById("Annual_Rainfall").value = sampleRow.Annual_Rainfall;
+    document.getElementById("Fertilizer").value = sampleRow.Fertilizer;
+    document.getElementById("Pesticide").value = sampleRow.Pesticide;
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,64 @@
+{
+  "best_model": "Random Forest",
+  "split": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "total_rows": 19689,
+    "train_rows": 15751,
+    "test_rows": 3938
+  },
+  "features": {
+    "categorical": [
+      "Crop",
+      "Season",
+      "State"
+    ],
+    "numeric": [
+      "Crop_Year",
+      "Area",
+      "Annual_Rainfall",
+      "Fertilizer",
+      "Pesticide"
+    ]
+  },
+  "dropped_columns": [
+    {
+      "column": "Year",
+      "reason": "Dropped because 99.37% of values are missing"
+    },
+    {
+      "column": "Average_Fahrenheit_Temperature",
+      "reason": "Dropped because 99.37% of values are missing"
+    },
+    {
+      "column": "Production",
+      "reason": "Dropped to prevent data leakage (Yield is derived from Production)"
+    }
+  ],
+  "models": [
+    {
+      "name": "Random Forest",
+      "r2": 0.9801,
+      "mae": 9.6516,
+      "rmse": 126.3116
+    },
+    {
+      "name": "Decision Tree",
+      "r2": 0.9595,
+      "mae": 11.3224,
+      "rmse": 180.1241
+    },
+    {
+      "name": "XGBoost",
+      "r2": 0.9204,
+      "mae": 14.8665,
+      "rmse": 252.5437
+    },
+    {
+      "name": "Linear Regression",
+      "r2": 0.8105,
+      "mae": 63.8849,
+      "rmse": 389.6808
+    }
+  ]
+}

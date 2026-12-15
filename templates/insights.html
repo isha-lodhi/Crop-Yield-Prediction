@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Insights &amp; Model Comparison | AgriYield Analytics{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <span class="hero-tag">Exploratory Data Analysis &amp; Evaluation</span>
+  <h1>Dataset Insights &amp; Model Performance</h1>
+  <p>
+    Visualizing historical crop yield patterns across crops, Indian states, growing seasons,
+    and annual rainfall from <code>crop_yield.csv</code>, alongside the 80/20 test comparison of
+    four regression pipelines.
+  </p>
+</section>
+
+<!-- Model Comparison Table -->
+<section class="card" style="margin-bottom: 1.5rem;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Model Comparison Table</h2>
+      <p class="card-subtitle">
+        Evaluated on {{ "{:,}".format(metrics.split.test_rows) }} test records
+        (20% split, <code>random_state={{ metrics.split.random_state }}</code>) without <code>Production</code> leakage.
+      </p>
+    </div>
+    <span class="badge-best">Best: {{ metrics.best_model }}</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>R&sup2; Score (Higher is better)</th>
+          <th>MAE (Lower is better)</th>
+          <th>RMSE (Lower is better)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in metrics.models %}
+          <tr class="{% if row.name == metrics.best_model %}best-row{% endif %}">
+            <td>
+              {{ row.name }}
+              {% if row.name == metrics.best_model %}
+                <span class="badge-best">Saved Pipeline</span>
+              {% endif %}
+            </td>
+            <td>{{ "%.4f"|format(row.r2) }}</td>
+            <td>{{ "%.4f"|format(row.mae) }}</td>
+            <td>{{ "%.4f"|format(row.rmse) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Charts Grid -->
+<section class="charts-grid">
+  <!-- 1. Average Yield by Crop -->
+  <article class="card chart-card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Average Yield by Crop (Top 12)</h2>
+        <p class="card-subtitle">Coconut is reported in nuts/ha; field crops are in tonnes/ha.</p>
+      </div>
+      <div class="chart-controls">
+        <button type="button" class="toggle-btn active" id="cropAllBtn" onclick="updateCropChart(false)">All Crops</button>
+        <button type="button" class="toggle-btn" id="cropExclBtn" onclick="updateCropChart(true)">Excl. Coconut</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="cropChart"></canvas>
+    </div>
+  </article>
+
+  <!-- 2. Average Yield by State -->
+  <article class="card chart-card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Average Yield by State (Top 15)</h2>
+        <p class="card-subtitle">Mean yield across all recorded crops and seasons per state.</p>
+      </div>
+      <div class="chart-controls">
+        <button type="button" class="toggle-btn active" id="stateAllBtn" onclick="updateStateChart(false)">All Crops</button>
+        <button type="button" class="toggle-btn" id="stateExclBtn" onclick="updateStateChart(true)">Excl. Coconut</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="stateChart"></canvas>
+    </div>
+  </article>
+
+  <!-- 3. Average Yield by Season -->
+  <article class="card chart-card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Average Yield by Season</h2>
+        <p class="card-subtitle">Comparison across the 6 cleaned agricultural seasons.</p>
+      </div>
+      <div class="chart-controls">
+        <button type="button" class="toggle-btn active" id="seasonAllBtn" onclick="updateSeasonChart(false)">All Crops</button>
+        <button type="button" class="toggle-btn" id="seasonExclBtn" onclick="updateSeasonChart(true)">Excl. Coconut</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="seasonChart"></canvas>
+    </div>
+  </article>
+
+  <!-- 4. Yield vs Annual Rainfall -->
+  <article class="card chart-card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Yield vs. Annual Rainfall (mm)</h2>
+        <p class="card-subtitle">Deterministic sample of dataset records showing rainfall distribution vs. yield.</p>
+      </div>
+      <div class="chart-controls">
+        <button type="button" class="toggle-btn active" id="rainAllBtn" onclick="updateRainfallChart(false)">All Crops</button>
+        <button type="button" class="toggle-btn" id="rainExclBtn" onclick="updateRainfallChart(true)">Excl. Coconut</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="rainfallChart"></canvas>
+    </div>
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<div id="insights-payload" data-insights="{{ insights_data | tojson | forceescape }}" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  window.INSIGHTS_DATA = JSON.parse(
+    document.getElementById("insights-payload").dataset.insights
+  );
+</script>
+<script src="{{ url_for('static', filename='js/insights.js') }}"></script>
+{% endblock %}

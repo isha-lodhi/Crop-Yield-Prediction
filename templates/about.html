@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}About Project | AgriYield Analytics{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <span class="hero-tag">Project Documentation</span>
+  <h1>About This Crop Yield Prediction Project</h1>
+  <p>
+    Built as a Predictive Analytics &amp; Modelling college project to demonstrate clean data
+    preparation, leakage-free feature selection, model comparison, and web deployment.
+  </p>
+</section>
+
+<section class="about-grid">
+  <article class="card about-card">
+    <h2>1. Dataset Overview (<code>crop_yield.csv</code>)</h2>
+    <p>
+      The project uses historical Indian agricultural records containing
+      <strong>{{ "{:,}".format(dataset_stats.total_rows) }}</strong> rows spanning
+      <strong>{{ dataset_stats.year_min }}&ndash;{{ dataset_stats.year_max }}</strong> across
+      <strong>{{ dataset_stats.num_states }}</strong> states,
+      <strong>{{ dataset_stats.num_crops }}</strong> crops, and
+      <strong>{{ dataset_stats.num_seasons }}</strong> seasons.
+    </p>
+    <div class="tag-row">
+      <span class="chip">Target: Yield</span>
+      <span class="chip">Categorical: Crop, Season, State</span>
+      <span class="chip">Numeric: Crop_Year, Area, Annual_Rainfall, Fertilizer, Pesticide</span>
+    </div>
+  </article>
+
+  <article class="card about-card">
+    <h2>2. Data Cleaning &amp; Leakage Prevention</h2>
+    <ul>
+      <li>
+        <strong>Dropped <code>Production</code> (Data Leakage):</strong>
+        In agriculture records, <code>Yield</code> is derived directly from <code>Production / Area</code>.
+        Using <code>Production</code> as an input would leak the answer during training and fail in real forecasting
+        before harvest.
+      </li>
+      <li>
+        <strong>Dropped Mostly Empty Columns:</strong>
+        <code>Year</code> and <code>Average_Fahrenheit_Temperature</code> each have <strong>19,565 missing
+          values</strong>
+        out of 19,689 rows (~99.37% empty), so both columns are removed automatically.
+      </li>
+      <li>
+        <strong>Text Normalization:</strong>
+        Extra whitespace is stripped from text columns (for example <code>"Whole Year "</code> &rarr;
+        <code>"Whole Year"</code>
+        and <code>"Coconut "</code> &rarr; <code>"Coconut"</code>) so dropdowns and model categories match consistently.
+      </li>
+    </ul>
+  </article>
+
+  <article class="card about-card">
+    <h2>3. Modelling &amp; Pipeline Architecture</h2>
+    <p>
+      All preprocessing and prediction steps are combined inside a single scikit-learn
+      <code>Pipeline</code> so training and web inference follow identical transformations:
+    </p>
+    <ul>
+      <li>
+        <strong>Preprocessing (<code>ColumnTransformer</code>):</strong>
+        <code>StandardScaler()</code> for numeric inputs and
+        <code>OneHotEncoder(handle_unknown="ignore")</code> for categorical inputs.
+      </li>
+      <li>
+        <strong>Train / Test Split:</strong>
+        80% training ({{ "{:,}".format(metrics.split.train_rows) }} rows) and
+        20% testing ({{ "{:,}".format(metrics.split.test_rows) }} rows) with <code>random_state=42</code>.
+      </li>
+      <li>
+        <strong>Model Comparison:</strong>
+        Linear Regression, Decision Tree, Random Forest, and XGBoost are compared using
+        <strong>R&sup2;</strong>, <strong>MAE</strong>, and <strong>RMSE</strong>. The highest-R&sup2;
+        pipeline (<strong>{{ metrics.best_model }}</strong>) is saved as <code>model.pkl</code>.
+      </li>
+    </ul>
+  </article>
+
+  <article class="card about-card">
+    <h2>4. Limitations &amp; Future Scope</h2>
+    <ul>
+      <li>
+        <strong>Limited Climate Variables:</strong>
+        Because <code>Average_Fahrenheit_Temperature</code> was ~99.4% empty, climate effects are represented
+        only through <code>Annual_Rainfall</code>, <code>Season</code>, and <code>Crop_Year</code>.
+      </li>
+      <li>
+        <strong>State-Level Aggregation:</strong>
+        Inputs such as <code>Area</code>, <code>Fertilizer</code>, and <code>Pesticide</code> reflect
+        aggregate state/season totals rather than plot-level soil NPK, pH, or moisture sensor readings.
+      </li>
+      <li>
+        <strong>Scale Differences Across Crops:</strong>
+        <code>Coconut</code> yield is reported in nuts per hectare (thousands), whereas grain and pulse crops
+        are in tonnes per hectare, which strongly influences global RMSE.
+      </li>
+    </ul>
+    <div class="tag-row">
+      <span class="chip chip-warn">Future: Soil NPK &amp; pH Data</span>
+      <span class="chip chip-warn">Future: Complete Temperature History</span>
+      <span class="chip chip-warn">Future: District-Level Granularity</span>
+    </div>
+  </article>
+</section>

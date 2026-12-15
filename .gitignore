@@ -1,0 +1,11 @@
+# Virtual environment and Python cache
+.venv/
+__pycache__/
+*.py[cod]
+
+# Trained model artifact (>100 MB GitHub limit; regenerate with: python train_model.py)
+model.pkl
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
