@@ -5,6 +5,7 @@ on crop_yield.csv, then saves the best scikit-learn Pipeline and evaluation metr
 """
 
 import json
+import os
 import pickle
 import numpy as np
 import pandas as pd
@@ -19,9 +20,10 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeRegressor
 from xgboost import XGBRegressor
 
-DATA_PATH = "crop_yield.csv"
-MODEL_PATH = "model.pkl"
-METRICS_PATH = "metrics.json"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_PATH = os.path.join(BASE_DIR, "crop_yield.csv")
+MODEL_PATH = os.path.join(BASE_DIR, "model.pkl")
+METRICS_PATH = os.path.join(BASE_DIR, "metrics.json")
 
 
 def load_and_clean_data(path: str):

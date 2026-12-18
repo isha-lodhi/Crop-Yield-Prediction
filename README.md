@@ -27,6 +27,10 @@ A Flask + scikit-learn web application for the college project **"Crop Yield Pre
 
 ## How to Run
 
+### Quick Launch on Windows (One-Click)
+Double-click `Start_AgriYield.bat` in `e:\crop` (you can also right-click it → **Send to → Desktop (create shortcut)**). It starts the Flask server if it isn't running yet and opens `http://127.0.0.1:5000` in Chrome automatically.
+
+### Manual Terminal Setup
 1. Install dependencies:
    ```bash
    pip install -r requirements.txt
@@ -44,3 +48,6 @@ A Flask + scikit-learn web application for the college project **"Crop Yield Pre
 
 4. Open your browser and visit:
    `http://127.0.0.1:5000`
+
+### Cloud Deployment (Railway / Render)
+The repository includes a `Procfile` and `requirements.txt` (`gunicorn` on Linux), and `app.py` automatically runs `train_model.py` on startup if `model.pkl` is not present.

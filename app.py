@@ -21,6 +21,11 @@ METRICS_PATH = os.path.join(BASE_DIR, "metrics.json")
 
 def load_resources() -> tuple[pd.DataFrame, Any, dict]:
     """Load cleaned dataset, trained pipeline, and model metrics at startup."""
+    if not os.path.exists(MODEL_PATH) or not os.path.exists(METRICS_PATH):
+        import train_model
+
+        train_model.main()
+
     df = pd.read_csv(DATA_PATH).drop_duplicates().copy()
     assert isinstance(df, pd.DataFrame)
     for col in ["Crop", "Season", "State"]:
